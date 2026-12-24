@@ -9,6 +9,7 @@ import {
   isAutoDir,
   settings,
   settingsOf,
+  taskStatusLabel,
   CHECKPOINT_TEST_TEXT,
   CLOCK_STALE_MS,
   COMPACT_INSTRUCTIONS,
@@ -325,7 +326,7 @@ export const register: Register = (on, options) => {
         : `an${a.isTest ? ' (Test: 2/4 min)' : ` (${s.checkpointMinutes}/${s.compactMinutes} min, ${s.contextPercent} %)`}, Phase ${a.phase}${a.idleSince > 0 && a.phase === 'active' ? `, ruhig seit ${Math.floor((at - a.idleSince) / 60_000)} min` : ''}`
 
     return {
-      text: `Session-Automatik: ${state}. Uhr zuletzt vor ${Math.round((at - lastTickAt) / 1000)} s. Letzte Ereignisse: ${logLines.slice(-3).map(l => (JSON.parse(l) as { event?: string }).event).join(', ') || '(noch keine)'}. Befehle: /session-automatik test | normal | aus | an. ${ATLAS_HINT}`,
+      text: `Session-Automatik: ${state}. Abschluss: ${taskStatusLabel(s)}. Uhr zuletzt vor ${Math.round((at - lastTickAt) / 1000)} s. Letzte Ereignisse: ${logLines.slice(-3).map(l => (JSON.parse(l) as { event?: string }).event).join(', ') || '(noch keine)'}. Befehle: /session-automatik test | normal | aus | an. ${ATLAS_HINT}`,
     }
   })
 

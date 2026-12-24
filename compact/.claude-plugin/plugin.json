@@ -1,6 +1,6 @@
 {
   "name": "compact",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Band über dem Eingabefeld (Kontext, Cache, Nutzung) und Automatik: nach 50 min Ruhe sichert der Chat seinen Stand, nach 55 min komprimiert er sich (Compact), bei 95 % Kontext sofort. Zeiten, Grundordner und Abschluss-Prompt lassen sich einstellen. Beendet die App den Prozess, holt der nächste Start beides nach.",
   "author": {
     "name": "Start & Connect"
@@ -23,6 +23,18 @@
       "type": "string",
       "title": "Eigener Abschluss-Prompt",
       "description": "Ersetzt die eingebaute Anweisung zum Sichern. Zeiten und der Hinweis auf den Compact stehen weiter davor und danach. Leer: eingebauter Text.",
+      "default": ""
+    },
+    "taskStatusStep": {
+      "type": "boolean",
+      "title": "Pflichtschritt Aufgabenstatus",
+      "description": "Beim Abschluss setzt der Chat den Status jeder Aufgabe dieser Session auf den echten Stand. Aus: Der Abschluss-Prompt verlangt das nicht, zum Beispiel für Routine-Chats, die keine Aufgaben schließen oder verschieben sollen.",
+      "default": true
+    },
+    "taskStatusText": {
+      "type": "string",
+      "title": "Eigener Text für den Pflichtschritt",
+      "description": "Ersetzt den eingebauten Pflichtschritt zum Aufgabenstatus. Der Rest des Abschluss-Prompts bleibt. Leer: eingebauter Text.",
       "default": ""
     },
     "checkpointMinutes": {

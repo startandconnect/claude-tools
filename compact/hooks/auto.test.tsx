@@ -515,6 +515,39 @@ describe('Einstellungen (userConfig)', () => {
     }
   })
 
+  test('Pflichtschritt: abschalten, eigener Text, Standard', async () => {
+    const all = (s: ReturnType<typeof settingsOf>) => [checkpointIdleText(s), checkpointResumeText(60, s), checkpointContextText(95, s)]
+    for (const v of [false, 'false']) {
+      for (const text of all(settingsOf({ taskStatusStep: v, taskStatusText: 'Wird nicht benutzt.' }))) {
+        expect(text).toContain('Sichere jetzt den Stand dieser Session')
+        expect(text).not.toContain('Pflicht:')
+        expect(text).not.toContain('Wird nicht benutzt.')
+      }
+    }
+    for (const text of all(settingsOf({ taskStatusText: 'Ändere keinen Status, schreib nur einen Kommentar.', checkpointGuide: 'docs/sichern.md' }))) {
+      expect(text).toContain('docs/sichern.md. Ändere keinen Status, schreib nur einen Kommentar. ')
+      expect(text).not.toContain(TASK_STATUS_STEP)
+    }
+    for (const v of [undefined, true, '', 'vielleicht', 0]) {
+      expect(settingsOf({ taskStatusStep: v })).toEqual(DEFAULTS)
+    }
+    // Ein eigener Abschluss-Prompt ersetzt alles, auch den eigenen Pflichtschritt.
+    expect(checkpointIdleText(settingsOf({ checkpointPrompt: 'Nur NOTIZEN.md.', taskStatusText: 'Extra.' }))).not.toContain('Extra.')
+  })
+
+  test('Pflichtschritt aus: der gesendete Abschluss-Prompt verlangt keinen Status, der Compact folgt', { options: { taskStatusStep: false } }, async ($, on) => {
+    const { clock, seen } = engine(on)
+    await $.session.start(HERE)
+    await turn($)
+    await clock.advance(50 * MIN)
+    expect(seen.prompts.length).toBe(1)
+    expect(seen.prompts[0]).toContain('Sichere jetzt den Stand')
+    expect(seen.prompts[0]).not.toContain('Setz jetzt den Status')
+    await turn($)
+    await clock.advance(5 * MIN)
+    expect(seen.compacts).toEqual([COMPACT_INSTRUCTIONS])
+  })
+
   test('eingestellte Zeiten: Abschluss nach 20 min, Compact nach 25 min', { options: { checkpointMinutes: 20, compactMinutes: 25 } }, async ($, on) => {
     const { clock, seen } = engine(on)
     await $.session.start(HERE)

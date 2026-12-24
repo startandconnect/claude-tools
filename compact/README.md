@@ -12,7 +12,7 @@ Claude Code merkt sich den Chat in einem Cache, im Abo eine Stunde lang. Ist der
 - **Nutzung:** die Auslastung der 5-Stunden- und der Wochengrenze, ab 80 % in Warnfarbe.
 
 **Automatik**, in jeder Session an:
-- **50 Minuten nach der letzten Antwort** schickt der Mod einen Prompt zum Session-Abschluss. Der Chat sichert seinen Stand (Erledigtes, Offenes, nächste Schritte, Entscheidungen) und setzt jede Aufgabe auf den echten Status. Fertig heißt erledigt, alles andere wird mit Datum zurückgestellt.
+- **50 Minuten nach der letzten Antwort** schickt der Mod einen Prompt zum Session-Abschluss. Der Chat sichert seinen Stand (Erledigtes, Offenes, nächste Schritte, Entscheidungen) und setzt jede Aufgabe auf den echten Status. Fertig heißt erledigt, alles andere wird mit Datum zurückgestellt. Diesen Pflichtschritt kannst du [abschalten oder durch einen eigenen Text ersetzen](#einstellungen).
 - **55 Minuten nach der letzten Antwort** folgt der Compact (komprimieren, nicht leeren), noch mit warmem Cache.
 - **Bei 95 % Kontext** sichert der Chat nach dem laufenden Durchgang seinen Stand und komprimiert sich sofort.
 - **Neue Nachricht:** Jede Nachricht von dir oder einem anderen Chat setzt die Uhr zurück. Wer arbeitet, wird nicht komprimiert.
@@ -49,13 +49,15 @@ Nutze nur einen dieser Wege, sonst läuft der Mod doppelt.
 
 ## Einstellungen
 
-Ab Version 1.2.0 lässt sich die Automatik einstellen. Das geht in Claude Code unter `/config`, bei den Zeilen von compact. Alternativ trägst du die Werte in `settings.json` unter `pluginConfigs` ein: für die Installation per Prompt unter `"compact"`, für den Plugin-Katalog unter `"compact@claude-tools"`, jeweils in `options`. Ein leeres Feld bedeutet: Standard.
+Ab Version 1.2.0 lässt sich die Automatik einstellen. Das geht in Claude Code unter `/config`, bei den Zeilen von compact. Alternativ trägst du die Werte in `settings.json` unter `pluginConfigs` ein: für die Installation per Prompt oder von Hand unter `"compact@skills-dir"`, für den Plugin-Katalog unter `"compact@claude-tools"`, jeweils in `options`. Gelesen wird die `settings.json` in deinem Claude-Konfigordner, nicht die eines Projekts. Ein leeres Feld bedeutet: Standard.
 
 | Feld | Standard | Was es tut |
 |---|---|---|
 | `rootDir` | leer | Die Automatik läuft nur in Chats in diesem Ordner oder darunter, zum Beispiel `~/projekte`. Ist das Feld leer, läuft sie in jedem Chat. Das Band erscheint immer. |
 | `checkpointGuide` | leer | Wo steht, wie der Chat beim Abschluss seinen Stand sichert, zum Beispiel ein Playbook in Atlas oder eine Datei im Projekt. Der Abschluss-Prompt verweist zusätzlich zur eingebauten Anweisung darauf. |
-| `checkpointPrompt` | leer | Ein eigener Text ersetzt die eingebaute Anweisung zum Sichern. Der Hinweis auf Zeit und Compact bleibt. |
+| `checkpointPrompt` | leer | Ein eigener Text ersetzt die eingebaute Anweisung zum Sichern, auch den Pflichtschritt zum Aufgabenstatus. Der Hinweis auf Zeit und Compact bleibt. |
+| `taskStatusStep` | `true` | Der Pflichtschritt zum Aufgabenstatus: Beim Abschluss setzt der Chat den Status jeder Aufgabe dieser Session und stellt Offenes zurück. Mit `false` verlangt der Abschluss-Prompt das nicht. Den Stand sichert der Chat trotzdem. Ab 1.3.0. |
+| `taskStatusText` | leer | Ein eigener Text ersetzt nur den Pflichtschritt, der Rest des Abschluss-Prompts bleibt. Ab 1.3.0. |
 | `checkpointMinutes` | 50 | So viele Minuten nach der letzten Antwort kommt der Abschluss-Prompt. Erlaubt sind 1 bis 57. |
 | `compactMinutes` | 55 | So viele Minuten nach der letzten Antwort kommt der Compact. Der Wert muss unter 60 liegen und mindestens 2 Minuten nach dem Abschluss. |
 | `contextPercent` | 95 | Ab diesem Kontextstand sichert der Chat seinen Stand und komprimiert sich sofort. Erlaubt sind 50 bis 99. |
@@ -73,7 +75,23 @@ Ungültige Zahlen ersetzt der Mod durch den Standard. Gleiches gilt, wenn der Co
 }
 ```
 
-Was gilt, zeigt `/session-automatik`.
+**Routine-Chats, die keine Aufgaben schließen oder verschieben sollen:** Schalte den Pflichtschritt ab, hier für die Installation per Prompt:
+
+```json
+"pluginConfigs": {
+  "compact@skills-dir": {
+    "options": { "taskStatusStep": false }
+  }
+}
+```
+
+Oder ersetze ihn durch deinen eigenen Text:
+
+```json
+"options": { "taskStatusText": "Ändere keinen Aufgabenstatus. Schreib offene Punkte als Kommentar an die Aufgabe." }
+```
+
+Die Einstellungen gelten ab dem nächsten neuen Chat. Was gilt, zeigt `/session-automatik`.
 
 ## Befehle
 
@@ -96,6 +114,10 @@ Bis Version 1.0.0 hieß der Mod cache-context. Hast du ihn so installiert, entfe
 ## Entfernen
 
 Den Ordner `~/.claude/skills/compact` löschen und einen neuen Chat öffnen. Über den Plugin-Katalog installiert: `/plugin uninstall compact@claude-tools`, nur für einen Arbeitsordner installiert: `claude plugin uninstall compact@claude-tools --scope local` im Arbeitsordner.
+
+## Änderungen
+
+Was sich je Version geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 
