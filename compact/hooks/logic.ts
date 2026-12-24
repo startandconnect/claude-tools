@@ -122,6 +122,10 @@ export type Settings = {
   checkpointGuide: string
   /** Eigener Text für den Abschluss-Prompt; leer: eingebauter Text. */
   checkpointPrompt: string
+  /** Pflichtschritt zum Aufgabenstatus im Abschluss-Prompt; false: der Chat soll keinen Status setzen. */
+  taskStatusStep: boolean
+  /** Eigener Text statt des eingebauten Pflichtschritts; leer: eingebauter Text. */
+  taskStatusText: string
   checkpointMinutes: number
   compactMinutes: number
   contextPercent: number
@@ -131,6 +135,8 @@ export const DEFAULTS: Settings = {
   rootDir: '',
   checkpointGuide: '',
   checkpointPrompt: '',
+  taskStatusStep: true,
+  taskStatusText: '',
   checkpointMinutes: CHECKPOINT_AFTER_MS / MINUTE,
   compactMinutes: COMPACT_AFTER_MS / MINUTE,
   contextPercent: CONTEXT_LIMIT,
@@ -149,6 +155,14 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v.trim() : ''
 }
 
+/** true/false, auch als Text aus settings.json; alles andere ist der Standard. */
+function bool(v: unknown, fallback: boolean): boolean {
+  if (typeof v === 'boolean') return v
+  const t = str(v).toLowerCase()
+
+  return t === 'true' ? true : t === 'false' ? false : fallback
+}
+
 /** Liest die userConfig-Werte. Passen Abschluss und Compact nicht zusammen, gelten für beide die Standards. */
 export function settingsOf(options: Readonly<Record<string, unknown>> | undefined): Settings {
   const o = options ?? {}
@@ -161,6 +175,8 @@ export function settingsOf(options: Readonly<Record<string, unknown>> | undefine
     rootDir: root === '' ? '' : root.endsWith('/') ? root : `${root}/`,
     checkpointGuide: str(o.checkpointGuide),
     checkpointPrompt: str(o.checkpointPrompt),
+    taskStatusStep: bool(o.taskStatusStep, DEFAULTS.taskStatusStep),
+    taskStatusText: str(o.taskStatusText),
     checkpointMinutes: isOrdered ? checkpointMinutes : DEFAULTS.checkpointMinutes,
     compactMinutes: isOrdered ? compactMinutes : DEFAULTS.compactMinutes,
     contextPercent: num(o.contextPercent, DEFAULTS.contextPercent, 50, 99),
@@ -331,15 +347,30 @@ const SAVE_STATE =
 export const ATLAS_HINT =
   'Der Stand landet in Atlas, falls dein Projekt verbunden ist, sonst in den Aufgaben und Notizen des Projekts. Atlas: https://startandconnect.com/atlas'
 
+/** Der Pflichtschritt zum Aufgabenstatus: eingebaut, mit eigenem Text oder abgeschaltet (leer). */
+export function taskStatusStep(s: Settings = current): string {
+  if (!s.taskStatusStep) return ''
+
+  return s.taskStatusText !== '' ? `${s.taskStatusText} ` : TASK_STATUS_STEP
+}
+
+/** Für /session-automatik: was beim Abschluss mit dem Aufgabenstatus passiert. */
+export function taskStatusLabel(s: Settings = current): string {
+  if (s.checkpointPrompt !== '') return 'eigener Abschluss-Prompt'
+  if (!s.taskStatusStep) return 'Pflichtschritt Aufgabenstatus aus'
+
+  return s.taskStatusText !== '' ? 'Pflichtschritt Aufgabenstatus mit eigenem Text' : 'Pflichtschritt Aufgabenstatus an'
+}
+
 /**
- * Was der Chat beim Sichern tut: ein eigener Prompt ersetzt die eingebaute Anweisung, eine Anleitung ergänzt sie.
- * Der Pflichtschritt zum Aufgabenstatus gehört zur eingebauten Anweisung.
+ * Was der Chat beim Sichern tut: ein eigener Prompt ersetzt die eingebaute Anweisung samt Pflichtschritt,
+ * eine Anleitung ergänzt sie.
  */
 export function saveStep(s: Settings = current): string {
   if (s.checkpointPrompt !== '') return `${s.checkpointPrompt} `
   const guide = s.checkpointGuide !== '' ? `Geh dabei nach dieser Anleitung vor: ${s.checkpointGuide}. ` : ''
 
-  return SAVE_STATE + guide + TASK_STATUS_STEP
+  return SAVE_STATE + guide + taskStatusStep(s)
 }
 
 export function checkpointIdleText(s: Settings = current): string {
